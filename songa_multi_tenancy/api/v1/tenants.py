@@ -16,13 +16,35 @@ def _require_platform_admin():
         frappe.throw(_("Not permitted."), frappe.PermissionError)
 
 
+def _get_tenant(tenant):
+    """Resolve a Tenant doc by docname, tenant_id, or songa_tenant_id."""
+
+    if frappe.db.exists("Tenant", tenant):
+        return frappe.get_doc("Tenant", tenant)
+
+    name = frappe.db.get_value(
+        "Tenant",
+        {"tenant_id": tenant},
+        "name",
+    ) or frappe.db.get_value(
+        "Tenant",
+        {"songa_tenant_id": tenant},
+        "name",
+    )
+
+    if not name:
+        frappe.throw(_("Tenant {0} not found.").format(tenant), frappe.DoesNotExistError)
+
+    return frappe.get_doc("Tenant", name)
+
+
 @frappe.whitelist(methods=["POST"])
 def suspend_tenant(tenant):
     """Suspend a tenant: disables its Tenant User memberships."""
 
     _require_platform_admin()
 
-    doc = frappe.get_doc("Tenant", tenant)
+    doc = _get_tenant(tenant)
     doc.suspend()
 
     return {
@@ -38,7 +60,7 @@ def pause_tenant(tenant):
 
     _require_platform_admin()
 
-    doc = frappe.get_doc("Tenant", tenant)
+    doc = _get_tenant(tenant)
     doc.pause()
 
     return {
@@ -54,7 +76,7 @@ def activate_tenant(tenant):
 
     _require_platform_admin()
 
-    doc = frappe.get_doc("Tenant", tenant)
+    doc = _get_tenant(tenant)
     doc.activate()
 
     return {
@@ -71,7 +93,7 @@ def archive_tenant(tenant):
 
     _require_platform_admin()
 
-    doc = frappe.get_doc("Tenant", tenant)
+    doc = _get_tenant(tenant)
     doc.archive()
 
     return {
@@ -88,7 +110,7 @@ def delete_tenant(tenant):
 
     _require_platform_admin()
 
-    doc = frappe.get_doc("Tenant", tenant)
+    doc = _get_tenant(tenant)
     doc.mark_deleted()
 
     return {

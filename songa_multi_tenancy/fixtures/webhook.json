@@ -1,0 +1,22 @@
+[
+ {
+  "doctype": "Webhook",
+  "name": "Songa Asset Added",
+  "webhook_doctype": "Asset",
+  "webhook_docevent": "After Insert",
+  "request_url": "https://fleet.songa.mobi/api/webhooks/assets",
+  "request_method": "POST",
+  "enabled": 1,
+  "webhook_json": "{\n  \"action_type\": \"Asset Added\",\n  \"asset_name\": \"{{ doc.asset_name }}\",\n  \"asset_category\": \"{{ doc.asset_category }}\",\n  \"item_code\": \"{{ doc.item_code }}\",\n  \"item_name\": \"{{ doc.item_name }}\",\n  \"company\": \"{{ doc.company }}\",\n  \"tenant\": \"{{ doc.tenant }}\",\n  \"location\": \"{{ doc.location }}\",\n  \"custodian\": \"{{ doc.custodian }}\",\n  \"purchase_date\": \"{{ doc.purchase_date }}\"\n}"
+ },
+ {
+  "doctype": "Webhook",
+  "name": "Songa Tenant Provisioning Update",
+  "webhook_doctype": "Tenant Provisioning",
+  "webhook_docevent": "On Update",
+  "request_url": "https://fleet.songa.mobi/api/webhooks/tenant-provisioning",
+  "request_method": "POST",
+  "enabled": 1,
+  "webhook_json": "{\n  \"action_type\": \"Tenant Provisioning Update\",\n  \"status\": \"{{ doc.status }}\",\n  \"songa_tenant_id\": \"{{ doc.songa_tenant_id }}\",\n  \"provisioning_id\": \"{{ doc.provisioning_id }}\",\n  \"tenant\": \"{{ doc.tenant }}\",\n  \"company\": \"{{ doc.company }}\",\n  \"administrator\": \"{{ doc.administrator }}\",\n  \"error_message\": \"{{ doc.error_message }}\"\n}"
+ }
+]
