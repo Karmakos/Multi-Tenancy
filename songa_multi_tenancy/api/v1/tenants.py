@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 
+from songa_multi_tenancy.api.v1.utils import validate_required_params
 from songa_multi_tenancy.permissions import get_user_tenant, is_platform_admin
 
 
@@ -39,12 +40,13 @@ def _get_tenant(tenant):
 
 
 @frappe.whitelist(methods=["POST"])
-def suspend_tenant(tenant):
+def suspend_tenant(tenant=None):
     """Suspend a tenant: disables its Tenant User memberships."""
 
     _require_platform_admin()
 
-    doc = _get_tenant(tenant)
+    params = validate_required_params(tenant=tenant)
+    doc = _get_tenant(params["tenant"])
     doc.suspend()
 
     return {
@@ -55,12 +57,13 @@ def suspend_tenant(tenant):
 
 
 @frappe.whitelist(methods=["POST"])
-def pause_tenant(tenant):
+def pause_tenant(tenant=None):
     """Pause a tenant: disables its Tenant User memberships."""
 
     _require_platform_admin()
 
-    doc = _get_tenant(tenant)
+    params = validate_required_params(tenant=tenant)
+    doc = _get_tenant(params["tenant"])
     doc.pause()
 
     return {
@@ -71,12 +74,13 @@ def pause_tenant(tenant):
 
 
 @frappe.whitelist(methods=["POST"])
-def activate_tenant(tenant):
+def activate_tenant(tenant=None):
     """Reactivate a suspended tenant and its memberships."""
 
     _require_platform_admin()
 
-    doc = _get_tenant(tenant)
+    params = validate_required_params(tenant=tenant)
+    doc = _get_tenant(params["tenant"])
     doc.activate()
 
     return {
@@ -87,13 +91,14 @@ def activate_tenant(tenant):
 
 
 @frappe.whitelist(methods=["POST"])
-def archive_tenant(tenant):
+def archive_tenant(tenant=None):
     """Archive a tenant: disables memberships and member logins.
     Data is preserved and the tenant can be reactivated."""
 
     _require_platform_admin()
 
-    doc = _get_tenant(tenant)
+    params = validate_required_params(tenant=tenant)
+    doc = _get_tenant(params["tenant"])
     doc.archive()
 
     return {
@@ -104,13 +109,14 @@ def archive_tenant(tenant):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_tenant(tenant):
+def delete_tenant(tenant=None):
     """Soft-delete a tenant: status becomes Deleted and all member
     Users are disabled so they cannot log in. Data is preserved."""
 
     _require_platform_admin()
 
-    doc = _get_tenant(tenant)
+    params = validate_required_params(tenant=tenant)
+    doc = _get_tenant(params["tenant"])
     doc.mark_deleted()
 
     return {
