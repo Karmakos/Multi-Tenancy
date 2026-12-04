@@ -91,6 +91,7 @@ app_license = "mit"
 # before_uninstall = "songa_multi_tenancy.uninstall.before_uninstall"
 after_uninstall = "songa_multi_tenancy.uninstall.after_uninstall"
 after_sync = "songa_multi_tenancy.install.after_sync"
+after_migrate = "songa_multi_tenancy.install.after_migrate"
 
 # Integration Setup
 # ------------------

@@ -85,6 +85,17 @@ def remove_platform_admin_user_permissions():
     return {"deleted": deleted, "failed": failed}
 
 
+def after_migrate():
+    """Runs at the end of every `bench migrate`.
+
+    `after_sync` only fires on install-app; migrate uses
+    `after_migrate` instead, so the User Permission cleanup for
+    platform administrators must be hooked here to run per-migrate.
+    """
+
+    remove_platform_admin_user_permissions()
+
+
 def after_sync():
     """
     Runs at the end of `bench install-app`, after DocTypes and
