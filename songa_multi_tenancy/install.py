@@ -12,28 +12,48 @@ def remove_platform_admin_user_permissions():
 
     from songa_multi_tenancy.permissions import is_platform_admin
 
-    users = frappe.get_all(
-        "User Permission",
-        pluck="user",
-        distinct=True,
-    )
+    LOGGER = frappe.logger("songa_multi_tenancy")
+
+    users = {
+        row.user
+        for row in frappe.db.sql(
+            "SELECT DISTINCT user FROM `tabUser Permission`",
+            as_dict=True,
+        )
+    }
 
     removed = 0
     for user in users:
         if user in ("Administrator", "Guest"):
             continue
-        if not is_platform_admin(user):
+        try:
+            if not is_platform_admin(user):
+                continue
+        except Exception:
+            LOGGER.exception("is_platform_admin failed for %s", user)
             continue
+
         for name in frappe.get_all(
             "User Permission",
             filters={"user": user},
             pluck="name",
         ):
-            frappe.delete_doc("User Permission", name, ignore_permissions=True, force=True)
-            removed += 1
+            try:
+                frappe.delete_doc(
+                    "User Permission",
+                    name,
+                    ignore_permissions=True,
+                )
+                removed += 1
+            except Exception:
+                LOGGER.exception(
+                    "Failed to remove User Permission %s for %s",
+                    name,
+                    user,
+                )
 
     if removed:
-        frappe.logger("songa_multi_tenancy").info(
+        LOGGER.info(
             "Removed %s User Permission row(s) from platform administrators.",
             removed,
         )
