@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 from songa_multi_tenancy.patches.v1.adoption.adopt_existing_companies import create_company_administrator_role_profile
-from songa_multi_tenancy.permissions import _user_company
+from songa_multi_tenancy.permissions import _user_company, is_platform_admin
 
 ROLE_PROFILE = "Company Administrator"
 
@@ -369,13 +369,27 @@ def assign_company_administrator_role(provision, admin_email):
 
 
 def apply_company_user_permission(provision, admin_email):
-    """Restrict the administrator to the newly created Company."""
+    """Restrict the administrator to the newly created Company.
+
+    Platform administrators (System Manager / Multi Tenancy
+    Administrator) are skipped: User Permissions would restrict
+    their cross-tenant access, so they get none.
+    """
+
+    admin_email = _provision_administrator(provision, admin_email)
+
+    if is_platform_admin(admin_email):
+        LOGGER.info(
+            "Skipping Company User Permission for platform "
+            "administrator %s.",
+            admin_email,
+        )
+        return
 
     company_name = _provision_company(
         provision,
         _payload_value(provision, "company"),
     )
-    admin_email = _provision_administrator(provision, admin_email)
 
     if not frappe.db.exists("User", admin_email) or not frappe.db.exists("Company", company_name):
         frappe.throw(

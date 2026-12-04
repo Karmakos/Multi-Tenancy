@@ -3,6 +3,7 @@ import frappe
 
 from frappe.utils import now_datetime
 
+from songa_multi_tenancy.permissions import is_platform_admin
 from songa_multi_tenancy.patches.v1.adoption.utils import (
     get_existing_companies,
     skip_adoption,
@@ -508,7 +509,13 @@ def ensure_company_permission(user, company):
 
     Existing permissions are preserved. A missing permission is created
     for the Company determined during adoption.
+
+    Platform administrators are skipped: User Permissions would
+    restrict their cross-tenant access.
     """
+
+    if is_platform_admin(user):
+        return
 
     existing = frappe.db.exists(
         "User Permission",
