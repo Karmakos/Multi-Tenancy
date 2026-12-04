@@ -14,15 +14,24 @@ def remove_platform_admin_user_permissions():
 
     LOGGER = frappe.logger("songa_multi_tenancy")
 
-    users = {
-        row.user
-        for row in frappe.db.sql(
-            "SELECT DISTINCT user FROM `tabUser Permission`",
-            as_dict=True,
+    try:
+        users = {
+            row.user
+            for row in frappe.db.sql(
+                "SELECT DISTINCT user FROM `tabUser Permission`",
+                as_dict=True,
+            )
+        }
+    except Exception:
+        frappe.log_error(
+            title="songa_multi_tenancy: failed to list User Permission users",
+            message=frappe.get_traceback(),
         )
-    }
+        return {"deleted": [], "failed": ["<failed to list User Permission users>"]}
 
-    removed = 0
+    deleted = []
+    failed = []
+
     for user in users:
         if user in ("Administrator", "Guest"):
             continue
@@ -30,7 +39,11 @@ def remove_platform_admin_user_permissions():
             if not is_platform_admin(user):
                 continue
         except Exception:
-            LOGGER.exception("is_platform_admin failed for %s", user)
+            frappe.log_error(
+                title="songa_multi_tenancy: is_platform_admin check failed",
+                message=frappe.get_traceback() + f"\nUser: {user}",
+            )
+            failed.append(f"{user} (is_platform_admin check failed)")
             continue
 
         for name in frappe.get_all(
@@ -44,19 +57,32 @@ def remove_platform_admin_user_permissions():
                     name,
                     ignore_permissions=True,
                 )
-                removed += 1
+                deleted.append(f"{name} ({user})")
             except Exception:
-                LOGGER.exception(
-                    "Failed to remove User Permission %s for %s",
-                    name,
-                    user,
+                frappe.log_error(
+                    title="songa_multi_tenancy: failed to remove User Permission",
+                    message=(
+                        frappe.get_traceback()
+                        + f"\nUser Permission: {name}\nUser: {user}"
+                    ),
                 )
+                failed.append(f"{name} ({user})")
 
-    if removed:
+    if deleted:
         LOGGER.info(
-            "Removed %s User Permission row(s) from platform administrators.",
-            removed,
+            "Removed %s User Permission row(s) from platform administrators:\n%s",
+            len(deleted),
+            "\n".join(deleted),
         )
+
+    if failed:
+        LOGGER.warning(
+            "Failed to remove %s User Permission row(s) from platform administrators:\n%s",
+            len(failed),
+            "\n".join(failed),
+        )
+
+    return {"deleted": deleted, "failed": failed}
 
 
 def after_sync():
